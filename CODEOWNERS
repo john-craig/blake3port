@@ -1,0 +1,3 @@
+* @zopencommunity/blake3-maintainers
+buildenv @zopencommunity/build-maintainers
+*.patch @zopencommunity/build-maintainers

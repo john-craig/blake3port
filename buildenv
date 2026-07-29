@@ -1,0 +1,86 @@
+# bump: blake3-version /BLAKE3_VERSION="(.*)"/ https://github.com/BLAKE3-team/BLAKE3|semver:*
+BLAKE3_VERSION="1.8.5"
+
+export ZOPEN_BUILD_LINE="STABLE"
+export ZOPEN_CATEGORIES="security library"
+export ZOPEN_STABLE_URL="https://github.com/BLAKE3-team/BLAKE3/archive/refs/tags/${BLAKE3_VERSION}.tar.gz"
+export ZOPEN_STABLE_DEPS="cmake make zoslib"
+
+export ZOPEN_COMP=CLANG
+
+# The C sources live under the c/ subdirectory.
+# Must cd into c/ BEFORE configure so CMakeLists.txt is found.
+zopen_pre_configure()
+{
+  cd c || return 1
+}
+
+export ZOPEN_CONFIGURE="cmake"
+# BLAKE3_SIMD_TYPE=none disables all x86/ARM SIMD; cmake picks "none" automatically
+# on z/OS but we make it explicit.
+# CMAKE_CXX_COMPILE_FEATURES pre-seeds the known CXX features; without this,
+# cmake 4.x aborts with "no known features for CXX compiler IBMClang" when
+# target_compile_features(blake3 PUBLIC cxx_std_20) is called.
+export ZOPEN_CONFIGURE_OPTS="-S . -B build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=\$ZOPEN_INSTALL_DIR \
+  -DCMAKE_C_COMPILER_WORKS=1 \
+  -DCMAKE_CXX_COMPILER_WORKS=1 \
+  -DCMAKE_CXX_STANDARD=20 \
+  -DCMAKE_C_COMPILE_FEATURES='c_std_90\;c_std_99\;c_std_11\;c_std_17\;c_std_23' \
+  -DCMAKE_CXX_COMPILE_FEATURES='cxx_std_98\;cxx_std_11\;cxx_std_14\;cxx_std_17\;cxx_std_20\;cxx_std_23' \
+  -DBLAKE3_SIMD_TYPE=none \
+  -DBUILD_SHARED_LIBS=ON \
+  -DBLAKE3_TESTING=OFF \
+  -DBLAKE3_EXAMPLES=OFF"
+
+export ZOPEN_MAKE="cmake"
+export ZOPEN_MAKE_OPTS="--build build"
+# Prevent zopen from appending CC=...CFLAGS=... to cmake commands
+export ZOPEN_MAKE_MINIMAL="yes"
+
+# Use cmake install (BLAKE3 1.8.5 installs libblake3 + headers with no executables).
+# zopen_pre_install is a safety net in case cmake install tries anything that fails.
+export ZOPEN_INSTALL="cmake"
+export ZOPEN_INSTALL_OPTS="--install build"
+export ZOPEN_INSTALL_MINIMAL="yes"
+
+zopen_check_results()
+{
+  dir="$1"
+  pfx="$2"
+
+  # Check runs after build but before install; verify library in cmake build/ dir.
+  if [ -f "./build/libblake3.so" ] || [ -f "./build/libblake3.a" ]; then
+    actualFailures=0
+    totalTests=1
+    expectedFailures=0
+  else
+    actualFailures=1
+    totalTests=1
+    expectedFailures=0
+  fi
+
+  cat <<ZZ
+actualFailures:$actualFailures
+totalTests:$totalTests
+expectedFailures:$expectedFailures
+ZZ
+}
+
+zopen_append_to_env()
+{
+cat <<ZZ
+if [ ! -z "\$ZOPEN_IN_ZOPEN_BUILD" ]; then
+  export ZOPEN_EXTRA_CFLAGS="\${ZOPEN_EXTRA_CFLAGS} -I\$PWD/include"
+  export ZOPEN_EXTRA_CXXFLAGS="\${ZOPEN_EXTRA_CXXFLAGS} -I\$PWD/include"
+  export ZOPEN_EXTRA_LDFLAGS="\${ZOPEN_EXTRA_LDFLAGS} -L\$PWD/lib"
+  export ZOPEN_EXTRA_LIBS="\${ZOPEN_EXTRA_LIBS} -lblake3"
+fi
+ZZ
+}
+
+zopen_get_version()
+{
+  echo "${BLAKE3_VERSION}"
+}
