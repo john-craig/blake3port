@@ -51,7 +51,8 @@ zopen_check_results()
   pfx="$2"
 
   # Check runs after build but before install; verify library in cmake build/ dir.
-  if [ -f "./build/libblake3.so" ] || [ -f "./build/libblake3.a" ]; then
+  # On z/OS, cmake produces libblake3.x (DLL side-deck) rather than libblake3.so.
+  if [ -f "./build/libblake3.so" ] || [ -f "./build/libblake3.a" ] || [ -f "./build/libblake3.x" ]; then
     actualFailures=0
     totalTests=1
     expectedFailures=0
