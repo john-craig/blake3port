@@ -1,4 +1,4 @@
-# bump: blake3-version /BLAKE3_VERSION="(.*)"/ https://github.com/BLAKE3-team/BLAKE3|semver:*
+# version source (auto-update disabled — re-validate z/OS patches before re-enabling): https://github.com/BLAKE3-team/BLAKE3
 BLAKE3_VERSION="1.8.5"
 
 export ZOPEN_BUILD_LINE="STABLE"
